@@ -4,6 +4,7 @@ import { analyzeAndRecommend, getDemoReels, getPresets, getTrapDemo } from '../a
 
 interface AppState {
   reels: Reel[];
+  selectedReels: string[];          // IDs of reels user has "selected" to watch
   currentAnalysis: AnalysisResult | null;
   trapDemoResult: TrapDemoResult | null;
   isLoading: boolean;
@@ -13,7 +14,7 @@ interface AppState {
   judgeStep: number;
   presets: Record<string, { name: string; description: string; reels: Reel[] }>;
   selectedPresetKey: string;
-  
+
   // Actions
   setActiveTab: (tab: string) => void;
   loadDemoData: () => Promise<void>;
@@ -22,10 +23,16 @@ interface AppState {
   runTrapDemo: () => Promise<void>;
   startJudgeDemo: () => void;
   stopJudgeDemo: () => void;
+
+  // Reel selection actions
+  toggleReelSelection: (reelId: string) => void;
+  selectAllReels: () => void;
+  clearReelSelection: () => void;
 }
 
 export const useStore = create<AppState>((set, get) => ({
   reels: [],
+  selectedReels: [],
   currentAnalysis: null,
   trapDemoResult: null,
   isLoading: false,
@@ -38,6 +45,26 @@ export const useStore = create<AppState>((set, get) => ({
 
   setActiveTab: (tab: string) => set({ activeTab: tab }),
 
+  // ─── Reel Selection ────────────────────────────────────────────────────────
+
+  toggleReelSelection: (reelId: string) => {
+    const current = get().selectedReels;
+    if (current.includes(reelId)) {
+      set({ selectedReels: current.filter(id => id !== reelId) });
+    } else {
+      set({ selectedReels: [...current, reelId] });
+    }
+  },
+
+  selectAllReels: () => {
+    const ids = get().reels.map(r => r.id);
+    set({ selectedReels: ids });
+  },
+
+  clearReelSelection: () => set({ selectedReels: [] }),
+
+  // ─── Data Loading ──────────────────────────────────────────────────────────
+
   loadDemoData: async () => {
     set({ isLoading: true, error: null });
     try {
@@ -46,7 +73,10 @@ export const useStore = create<AppState>((set, get) => ({
       set({ reels: data.reels, presets: presetsData, isLoading: false });
     } catch (err: any) {
       console.error('Failed to load demo reels:', err);
-      set({ error: 'Could not connect to backend server. Ensure FastAPI backend is running.', isLoading: false });
+      set({
+        error: 'Could not connect to backend server. Ensure FastAPI backend is running on http://localhost:8000',
+        isLoading: false,
+      });
     }
   },
 
@@ -54,18 +84,32 @@ export const useStore = create<AppState>((set, get) => ({
     const presets = get().presets;
     if (presets[presetKey]) {
       const targetReels = presets[presetKey].reels;
-      set({ reels: targetReels, selectedPresetKey: presetKey });
+      set({ reels: targetReels, selectedPresetKey: presetKey, selectedReels: [] });
       await get().runAnalysis(targetReels);
     }
   },
 
+  // ─── Analysis Pipeline ─────────────────────────────────────────────────────
+
   runAnalysis: async (reelsToAnalyze?: Reel[]) => {
-    const targetReels = reelsToAnalyze || get().reels;
-    if (!targetReels || targetReels.length === 0) {
-      // Auto load first if empty
-      await get().loadDemoData();
+    // Use provided reels, else selected subset, else all reels
+    let finalReels = reelsToAnalyze;
+
+    if (!finalReels) {
+      const selIds = get().selectedReels;
+      const allReels = get().reels;
+      if (selIds.length > 0) {
+        finalReels = allReels.filter(r => selIds.includes(r.id));
+      } else {
+        finalReels = allReels;
+      }
     }
-    const finalReels = reelsToAnalyze || get().reels;
+
+    // Auto-load demo data if nothing available
+    if (!finalReels || finalReels.length === 0) {
+      await get().loadDemoData();
+      finalReels = get().reels;
+    }
 
     set({ isLoading: true, error: null, activeTab: 'analysis' });
     try {
@@ -73,9 +117,14 @@ export const useStore = create<AppState>((set, get) => ({
       set({ currentAnalysis: result, isLoading: false });
     } catch (err: any) {
       console.error('Analysis failed:', err);
-      set({ error: err.message || 'Analysis failed. Make sure backend is running.', isLoading: false });
+      set({
+        error: err.message || 'Analysis failed. Make sure backend is running on http://localhost:8000',
+        isLoading: false,
+      });
     }
   },
+
+  // ─── Trap Demo ─────────────────────────────────────────────────────────────
 
   runTrapDemo: async () => {
     set({ isLoading: true, error: null, activeTab: 'trap' });
@@ -85,6 +134,7 @@ export const useStore = create<AppState>((set, get) => ({
         trapDemoResult: result,
         currentAnalysis: result.ai_result,
         reels: result.trap_reels,
+        selectedReels: result.trap_reels.map(r => r.id),
         isLoading: false,
       });
     } catch (err: any) {
@@ -93,34 +143,39 @@ export const useStore = create<AppState>((set, get) => ({
     }
   },
 
+  // ─── Judge / Automated Demo ────────────────────────────────────────────────
+
   startJudgeDemo: async () => {
-    set({ isJudgeDemoActive: true, judgeStep: 1, activeTab: 'timeline' });
-    
-    // Step 1: Load reels
+    set({ isJudgeDemoActive: true, judgeStep: 1, activeTab: 'selector' });
+
+    // Step 1: Load reels + show selector
     await get().loadDemoData();
-    
-    // Auto transition step 2 (Analysis) after 2.5s
+    // Pre-select the trap reels for maximum visual impact
+    const trapIds = get().reels.slice(0, 4).map(r => r.id);
+    set({ selectedReels: trapIds });
+
+    // Step 2: Run analysis (2.5s later)
     setTimeout(async () => {
       if (!get().isJudgeDemoActive) return;
       set({ judgeStep: 2, activeTab: 'analysis' });
       await get().runAnalysis();
 
-      // Auto transition step 3 (Interest Profile) after 3s
+      // Step 3: Interest Profile (3s later)
       setTimeout(() => {
         if (!get().isJudgeDemoActive) return;
         set({ judgeStep: 3, activeTab: 'interests' });
 
-        // Auto transition step 4 (Interest Graph) after 3s
+        // Step 4: Interest Graph (3s later)
         setTimeout(() => {
           if (!get().isJudgeDemoActive) return;
           set({ judgeStep: 4, activeTab: 'graph' });
 
-          // Auto transition step 5 (Recommendation) after 3s
+          // Step 5: Recommendation (3s later)
           setTimeout(() => {
             if (!get().isJudgeDemoActive) return;
             set({ judgeStep: 5, activeTab: 'recommendation' });
 
-            // Auto transition step 6 (Trap comparison) after 3.5s
+            // Step 6: Trap comparison (3.5s later)
             setTimeout(async () => {
               if (!get().isJudgeDemoActive) return;
               set({ judgeStep: 6, activeTab: 'trap' });

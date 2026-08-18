@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { useStore } from './store/useStore';
 import { Navbar } from './components/Navbar';
 import { Landing } from './pages/Landing';
+import { ReelSelector } from './pages/ReelSelector';
 import { Dashboard } from './pages/Dashboard';
 import { Timeline } from './pages/Timeline';
 import { Analysis } from './pages/Analysis';
@@ -12,12 +13,12 @@ import { TrapDemo } from './pages/TrapDemo';
 import { AlertCircle, Play } from 'lucide-react';
 
 export const App: React.FC = () => {
-  const { 
-    activeTab, 
-    error, 
-    loadDemoData, 
-    isJudgeDemoActive, 
-    judgeStep 
+  const {
+    activeTab,
+    error,
+    loadDemoData,
+    isJudgeDemoActive,
+    judgeStep
   } = useStore();
 
   useEffect(() => {
@@ -28,6 +29,8 @@ export const App: React.FC = () => {
     switch (activeTab) {
       case 'landing':
         return <Landing />;
+      case 'selector':
+        return <ReelSelector />;
       case 'dashboard':
         return <Dashboard />;
       case 'timeline':
@@ -49,7 +52,7 @@ export const App: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-surface-900 text-slate-100 flex flex-col font-sans antialiased">
-      
+
       {/* Top Navbar */}
       <Navbar />
 
@@ -65,7 +68,7 @@ export const App: React.FC = () => {
 
       {/* Backend API Error Banner */}
       {error && (
-        <div className="bg-rose-950/80 border-b border-rose-500/40 px-4 py-2 text-center text-xs text-rose-200 flex items-center justify-center space-x-2">
+        <div className="bg-rose-950/80 border-b border-rose-500/40 px-4 py-3 text-center text-xs text-rose-200 flex items-center justify-center space-x-2">
           <AlertCircle className="w-4 h-4 text-rose-400 flex-shrink-0" />
           <span>{error}</span>
         </div>
@@ -79,8 +82,8 @@ export const App: React.FC = () => {
       {/* Footer */}
       <footer className="border-t border-white/10 py-6 text-center text-xs text-slate-500 font-mono">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span>TechReel AI — Hackathon Master Build</span>
-          <span>Intelligent Interest Inference & Recommendation Agent</span>
+          <span>TechReel AI — PromptWars Build v2.0</span>
+          <span>Watched Reels → Context → Underlying Interest → Hype Check → Useful Tech Reel</span>
         </div>
       </footer>
 

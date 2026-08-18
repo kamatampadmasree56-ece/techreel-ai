@@ -199,6 +199,26 @@ async def get_demo_recommendations():
     return result.model_dump()
 
 
+# ─── Hype Check ───────────────────────────────────────────────────────────────
+
+@router.post("/hype-check")
+async def hype_check(payload: dict):
+    """
+    Run the hype filter on a single candidate title + description.
+    Returns hype_score, quality_signals, rejection decision.
+    """
+    try:
+        from app.services.hype_filter import filter_candidate, compute_hype_score
+        title = payload.get("title", "")
+        description = payload.get("description", "")
+        threshold = payload.get("threshold", 0.7)
+        result = filter_candidate(title, description, rejection_threshold=threshold)
+        return result
+    except Exception as e:
+        logger.error(f"Hype check failed: {e}")
+        raise HTTPException(status_code=500, detail=f"Hype check failed: {str(e)}")
+
+
 # ─── Trap Demo ────────────────────────────────────────────────────────────────
 
 @router.get("/demo/trap")

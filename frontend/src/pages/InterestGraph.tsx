@@ -64,19 +64,54 @@ export const InterestGraph: React.FC = () => {
 
   // Convert raw nodes/edges into ReactFlow structure
   const { nodes, edges } = useMemo(() => {
-    const layoutPositions: Record<string, { x: number; y: number }> = {
-      root: { x: 350, y: 30 },
-      sec_0: { x: 80, y: 180 },
-      sec_1: { x: 260, y: 180 },
-      sec_2: { x: 440, y: 180 },
-      sec_3: { x: 620, y: 180 },
-      topic_0: { x: 80, y: 340 },
-      topic_1: { x: 260, y: 340 },
-      topic_2: { x: 440, y: 340 },
-    };
+    // Find tree structure to compute dynamic layout positions
+    const rootNodes = rawNodes.filter(n => !n.parent);
+    const secondaryNodes = rawNodes.filter(n => n.parent && rootNodes.some(r => r.id === n.parent));
+    
+    // Group topic nodes by secondary parent ID
+    const topicsBySecondary: Record<string, typeof rawNodes> = {};
+    rawNodes.forEach(n => {
+      if (n.parent && secondaryNodes.some(s => s.id === n.parent)) {
+        if (!topicsBySecondary[n.parent]) {
+          topicsBySecondary[n.parent] = [];
+        }
+        topicsBySecondary[n.parent].push(n);
+      }
+    });
+
+    const positions: Record<string, { x: number; y: number }> = {};
+    
+    // Root position at top center
+    if (rootNodes.length > 0) {
+      const rootId = rootNodes[0].id;
+      positions[rootId] = { x: 350, y: 30 };
+    }
+
+    // Secondary nodes positioned horizontally
+    const secCount = secondaryNodes.length;
+    const canvasWidth = 800;
+    const secSpacing = secCount > 1 ? canvasWidth / (secCount + 1) : 400;
+
+    secondaryNodes.forEach((secNode, secIdx) => {
+      const secX = secCount > 1 ? (secIdx + 1) * secSpacing - 80 : 350;
+      const secY = 180;
+      positions[secNode.id] = { x: secX, y: secY };
+
+      // Layout topics directly underneath each secondary node
+      const topics = topicsBySecondary[secNode.id] || [];
+      const topicCount = topics.length;
+      const topicSpacing = 160; // horizontal separation
+      const startX = secX - ((topicCount - 1) * topicSpacing) / 2;
+
+      topics.forEach((topicNode, topicIdx) => {
+        const topicX = startX + topicIdx * topicSpacing;
+        const topicY = 340;
+        positions[topicNode.id] = { x: topicX, y: topicY };
+      });
+    });
 
     const flowNodes: Node[] = rawNodes.map((n, idx) => {
-      const pos = layoutPositions[n.id] || { x: (idx % 4) * 200 + 50, y: Math.floor(idx / 4) * 160 + 50 };
+      const pos = positions[n.id] || { x: (idx % 4) * 200 + 50, y: Math.floor(idx / 4) * 160 + 50 };
       return {
         id: n.id,
         type: 'interestNode',

@@ -9,13 +9,13 @@ import os
 class Settings(BaseSettings):
     # App
     app_name: str = "TechReel AI"
-    app_version: str = "1.0.0"
+    app_version: str = "2.0.0"
     debug: bool = False
     log_level: str = "INFO"
 
     # Server
     port: int = 8000
-    cors_origins: str = "http://localhost:5173,http://localhost:3000,http://localhost:4173"
+    cors_origins: str = "http://localhost:5173,http://localhost:3000,http://localhost:4173,https://techreel-ai.vercel.app,https://techreel-ai-frontend.vercel.app"
 
     # AI Provider
     ai_api_key: Optional[str] = None

@@ -21,6 +21,11 @@ export const getDemoReels = async (): Promise<{ reels: Reel[]; count: number }> 
   return response.data;
 };
 
+export const getPresets = async (): Promise<Record<string, { name: string; description: string; reels: Reel[] }>> => {
+  const response = await apiClient.get('/presets');
+  return response.data;
+};
+
 export const analyzeAndRecommend = async (
   reels: Reel[],
   studentId: string = 'demo_student'

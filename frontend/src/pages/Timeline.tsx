@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 
 export const Timeline: React.FC = () => {
-  const { reels, loadDemoData, runAnalysis } = useStore();
+  const { reels, presets, selectedPresetKey, loadPreset, loadDemoData, runAnalysis } = useStore();
 
   React.useEffect(() => {
     if (!reels || reels.length === 0) {
@@ -30,7 +30,7 @@ export const Timeline: React.FC = () => {
             <span>Student Reel Interaction Timeline</span>
           </h1>
           <p className="text-sm text-slate-400">
-            Recorded history of 8 short-form Reel interactions with watch time, explicit signals, and metadata.
+            Recorded history of short-form Reel interactions with watch time, explicit signals, and metadata.
           </p>
         </div>
 
@@ -42,6 +42,32 @@ export const Timeline: React.FC = () => {
           <span>Analyze Interaction History</span>
         </button>
       </div>
+
+      {/* Preset Persona Selector */}
+      {Object.keys(presets).length > 0 && (
+        <div className="glass-panel p-4 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-brand-500/20">
+          <div className="text-xs space-y-0.5">
+            <span className="font-bold text-white uppercase font-mono tracking-wider">Select Student Persona Preset:</span>
+            <p className="text-slate-400 text-[11px]">Switch between different student Reel scrolling profiles</p>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {Object.entries(presets).map(([key, preset]) => (
+              <button
+                key={key}
+                onClick={() => loadPreset(key)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${
+                  selectedPresetKey === key
+                    ? 'bg-brand-500 text-white font-bold shadow-glow-brand'
+                    : 'bg-white/5 text-slate-300 hover:bg-white/10'
+                }`}
+              >
+                {preset.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Reel Cards Grid */}
       <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">

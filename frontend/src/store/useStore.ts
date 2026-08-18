@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { AnalysisResult, Reel, TrapDemoResult } from '../types';
-import { analyzeAndRecommend, getDemoReels, getTrapDemo } from '../api/client';
+import { analyzeAndRecommend, getDemoReels, getPresets, getTrapDemo } from '../api/client';
 
 interface AppState {
   reels: Reel[];
@@ -11,10 +11,13 @@ interface AppState {
   activeTab: string;
   isJudgeDemoActive: boolean;
   judgeStep: number;
+  presets: Record<string, { name: string; description: string; reels: Reel[] }>;
+  selectedPresetKey: string;
   
   // Actions
   setActiveTab: (tab: string) => void;
   loadDemoData: () => Promise<void>;
+  loadPreset: (presetKey: string) => Promise<void>;
   runAnalysis: (reelsToAnalyze?: Reel[]) => Promise<void>;
   runTrapDemo: () => Promise<void>;
   startJudgeDemo: () => void;
@@ -30,6 +33,8 @@ export const useStore = create<AppState>((set, get) => ({
   activeTab: 'landing',
   isJudgeDemoActive: false,
   judgeStep: 0,
+  presets: {},
+  selectedPresetKey: 'software_engineering_trap',
 
   setActiveTab: (tab: string) => set({ activeTab: tab }),
 
@@ -37,10 +42,20 @@ export const useStore = create<AppState>((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       const data = await getDemoReels();
-      set({ reels: data.reels, isLoading: false });
+      const presetsData = await getPresets().catch(() => ({}));
+      set({ reels: data.reels, presets: presetsData, isLoading: false });
     } catch (err: any) {
       console.error('Failed to load demo reels:', err);
       set({ error: 'Could not connect to backend server. Ensure FastAPI backend is running.', isLoading: false });
+    }
+  },
+
+  loadPreset: async (presetKey: string) => {
+    const presets = get().presets;
+    if (presets[presetKey]) {
+      const targetReels = presets[presetKey].reels;
+      set({ reels: targetReels, selectedPresetKey: presetKey });
+      await get().runAnalysis(targetReels);
     }
   },
 

@@ -71,6 +71,19 @@ async def get_demo_reels():
         raise HTTPException(status_code=500, detail=f"Failed to load demo data: {str(e)}")
 
 
+@router.get("/presets")
+async def get_presets():
+    """Return selectable student profile presets."""
+    try:
+        presets_path = Path(__file__).parent.parent.parent / "data" / "presets.json"
+        with open(presets_path, "r") as f:
+            presets_data = json.load(f)
+        return presets_data
+    except Exception as e:
+        logger.error(f"Failed to load presets: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to load presets: {str(e)}")
+
+
 # ─── Analysis ─────────────────────────────────────────────────────────────────
 
 @router.post("/analyze")
